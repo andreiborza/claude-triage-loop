@@ -5,6 +5,10 @@ A Claude Code skill and mod for triage duty on the JavaScript SDKs team.
 - The skill (`skills/triage`) checks the Linear triage queue (team `JS`, state `triage`) for new issues with an SLA. For each new issue, it opens the GitHub issue in Chrome and writes a 1 to 2 sentence next action. It can also fix new Dependabot alerts in a background subagent.
 - The mod (`mods/triage`) runs the loop on a timer, so a check with no new issue starts no model turn. A row above the prompt shows each check: `✓` for nothing new, `●` with the issue IDs for new issues, `✗` with the reason for a failed check.
 
+![The triage row above the prompt, and the summary for three new issues](docs/screenshot.png)
+
+The issues in this screenshot are examples.
+
 ## Requirements
 
 - Claude Code with the claude.ai Linear connector signed in.
