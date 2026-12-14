@@ -15,6 +15,14 @@ const ALERT_PERIOD_MS = 60 * 60_000
 const ALERTS =
   'repos/getsentry/sentry-javascript/dependabot/alerts?state=open&per_page=100'
 const TOOL = 'mcp__triage__loop'
+// The skill can be in the project or in the home folder, and in `.agents` (dotagents) or
+// `.claude`. Relative paths are from the session's folder.
+const ALERT = [
+  'for f in .agents/skills/triage/alert.sh .claude/skills/triage/alert.sh',
+  '"$HOME"/.agents/skills/triage/alert.sh "$HOME"/.claude/skills/triage/alert.sh;',
+  'do [ -f "$f" ] && exec bash "$f"; done;',
+  'exec afplay /System/Library/Sounds/Sosumi.aiff',
+].join(' ')
 
 const isOn = atom({ plugin: 'triage', key: 'isOn' } as const, false)
 const checks = atom({ plugin: 'triage', key: 'checks' } as const, [], {
@@ -84,8 +92,7 @@ const report = async ($: EngineInterface, check: Check): Promise<void> => {
   await update($, checks, list => [...list, check].slice(-30))
   if (check.fresh.length === 0) return
 
-  const home = await $.env.get('HOME')
-  void $.process.run([`${home}/.claude/skills/triage/alert.sh`])
+  void $.process.run(['bash', '-c', ALERT])
   void $.command.run({
     command: 'triage',
     args: `new ${check.fresh.join(' ')}`,

@@ -1,0 +1,5 @@
+{
+  "name": "claude-triage-loop",
+  "owner": { "name": "Andrei Borza" },
+  "plugins": [{ "name": "triage", "source": "./mods/triage" }]
+}

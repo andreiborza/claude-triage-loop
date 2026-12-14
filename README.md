@@ -14,23 +14,40 @@ A Claude Code skill and mod for triage duty on the JavaScript SDKs team.
 
 ## Install
 
+Install both parts. The mod finds new issues, and the skill handles them.
+
+### The skill
+
+With [dotagents](https://github.com/getsentry/dotagents):
+
+```bash
+npx @sentry/dotagents add andreiborza/claude-triage-loop triage
+```
+
+This installs the skill for your user (in `~/.agents/skills`). Add `--project` to install it into the current repo.
+
+Without dotagents, copy the folder:
+
 ```bash
 git clone https://github.com/andreiborza/claude-triage-loop.git
 cp -R claude-triage-loop/skills/triage ~/.claude/skills/triage
-cp -R claude-triage-loop/mods/triage ~/.claude/mods/triage
 ```
 
-Load the mod: add its folder to `CLAUDE_CODE_PLUGIN_DIRS` in the `env` of `~/.claude/settings.json`. Separate more folders with `:`.
+### The mod
 
-```json
-{
-  "env": {
-    "CLAUDE_CODE_PLUGIN_DIRS": "/Users/<you>/.claude/mods/triage"
-  }
-}
+dotagents cannot install the mod. This repo is a Claude Code plugin marketplace, so install the mod from the prompt of a Claude Code session in a terminal:
+
+```
+/plugin install triage --marketplace andreiborza/claude-triage-loop
 ```
 
-Restart Claude Code. The skill works without the mod too: it then uses a cron job and a model turn for each check.
+Type `y` to add the marketplace, then select a scope. From a shell:
+
+```bash
+claude plugin install triage --marketplace andreiborza/claude-triage-loop
+```
+
+You need Claude Code 2.1.275 or later. The skill works without the mod too: it then uses a cron job and a model turn for each check, and shows no row above the prompt.
 
 ## Use
 
@@ -44,7 +61,7 @@ Restart Claude Code. The skill works without the mod too: it then uses a cron jo
 
 The loop keeps the IDs it has seen in `~/.claude/triage/seen.txt` and `~/.claude/triage/alerts-seen.txt`.
 
-For your own alert sound, save a clip as `~/.claude/triage/alert.mp3` (or `.m4a`, `.wav`, `.aiff`).
+The mod and the skill find `alert.sh` in `.agents/skills/triage` or `.claude/skills/triage`, in the project or in your home folder. For your own alert sound, save a clip as `~/.claude/triage/alert.mp3` (or `.m4a`, `.wav`, `.aiff`).
 
 ## Change it for your team
 
@@ -53,4 +70,9 @@ For your own alert sound, save a clip as `~/.claude/triage/alert.mp3` (or `.m4a`
 
 ## Tests
 
-The mod tests are in `mods/triage/hooks/triage.test.tsx`. Claude Code generates the types in `.claude-plugin/types/` when it loads the mod.
+```bash
+claude plugin validate mods/triage
+claude plugin test mods/triage
+```
+
+Claude Code generates the types in `mods/triage/.claude-plugin/types/` when it loads the mod.

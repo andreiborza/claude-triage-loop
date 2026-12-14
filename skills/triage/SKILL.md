@@ -48,10 +48,11 @@ Call `CronList`. Reply in one line: on (with the next run time) or off.
    `fields: ["id", "title", "url", "slaType", "slaBreachesAt"]`. Follow `cursor` while `hasNextPage` is true.
 3. Keep issues where `slaType` is not null and the id is not in the seen file.
 4. If nothing is left, end the turn with no output text at all.
-5. Play the alert one time, also when there are several new issues:
+5. Play the alert one time, also when there are several new issues. Run `alert.sh` from the folder of this skill
+   (the base directory that Claude Code gives when the skill loads):
 
    ```bash
-   ~/.claude/skills/triage/alert.sh
+   bash <skill folder>/alert.sh
    ```
 
    It plays my clip at `~/.claude/triage/alert.<ext>`, or a system sound when there is no clip.

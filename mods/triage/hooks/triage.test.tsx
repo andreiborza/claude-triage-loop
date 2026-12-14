@@ -149,7 +149,8 @@ test('a new issue with an SLA is saved as seen, plays the alert and goes to the 
   await clock.advance(1)
 
   expect(seen.text).toBe('JS-1\nJS-7\n')
-  expect(processes).toEqual(['/home/me/.claude/skills/triage/alert.sh'])
+  expect(processes).toHaveLength(1)
+  expect(processes[0]).toMatch(/^bash -c .*skills\/triage\/alert\.sh/)
   expect(commands).toEqual(['/triage new JS-7'])
   expect(await row($)).toMatch(/● \d\d:\d\d JS-7/)
 
