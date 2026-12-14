@@ -1,0 +1,6 @@
+{
+  "name": "triage",
+  "version": "0.1.0",
+  "description": "Runs the JavaScript SDKs triage loop without model turns and shows each check in a row above the prompt",
+  "types": "./types/index.d.ts"
+}
