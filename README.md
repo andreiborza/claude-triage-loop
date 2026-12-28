@@ -69,7 +69,7 @@ The mod and the skill find `alert.sh` in `.agents/skills/triage` or `.claude/ski
 
 ## Change it for your team
 
-- `SKILL.md` and `hooks/register.tsx`: the Linear team (`JS`) and the GitHub repo.
+- `SKILL.md` and `hooks/register.tsx`: the Linear team ID (the ID of `JS`) and the GitHub repo.
 - `SKILL.md`, the `security` prompt: the branch name prefix (`ab/`) and the commit rules.
 
 ## Tests

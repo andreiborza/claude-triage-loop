@@ -44,9 +44,11 @@ Call `CronList`. Reply in one line: on (with the next run time) or off.
 ### `check`
 
 1. Read `~/.claude/triage/seen.txt` (treat a missing file as empty).
-2. Call `mcp__claude_ai_Linear__list_issues` with `team: "JS"`, `state: "triage"`, `limit: 250`,
-   `fields: ["id", "title", "url", "slaType", "slaBreachesAt"]`. Follow `cursor` while `hasNextPage` is true.
-3. Keep issues where `slaType` is not null and the id is not in the seen file.
+2. Call `mcp__claude_ai_Linear__ListIssues` with:
+   - `view: { "type": "Team", "teamId": "3f0bf603-5995-46f9-bc09-6b66bd11fcbb", "facet": "triage", "includeSubTeams": false }` (team `JS`)
+   - `filter: { "slaStatus": { "$not": "missing" } }` (only issues with an SLA)
+   - `select: { "identifier": true }`, `orderBy: "createdAt"`, `limit: 50`
+3. Keep issues where the `identifier` (e.g. `JS-4107`, not the UUID in `id`) is not in the seen file.
 4. If nothing is left, end the turn with no output text at all.
 5. Play the alert one time, also when there are several new issues. Run `alert.sh` from the folder of this skill
    (the base directory that Claude Code gives when the skill loads):
@@ -57,13 +59,15 @@ Call `CronList`. Reply in one line: on (with the next run time) or off.
 
    It plays my clip at `~/.claude/triage/alert.<ext>`, or a system sound when there is no clip.
 6. For each new issue:
-   - Call `mcp__claude_ai_Linear__get_issue` with `fields: ["id", "title", "description", "attachments", "slaBreachesAt"]`.
-   - The GitHub URL is the attachment whose `url` starts with `https://github.com/`. If there is none, use the Linear `url`.
+   - Call `mcp__claude_ai_Linear__RetrieveEntities` with `entities: [{ "type": "Issue", "id": "JS-1234" }]` and
+     `selectByType: { "Issue": { "identifier": true, "title": true, "description": true, "syncedWith": true, "slaBreachesAt": true, "url": true } }`.
+     One call takes up to 10 issues.
+   - The GitHub URL is the `syncedWith` entry whose `url` starts with `https://github.com/`. If there is none, use the Linear `url`.
    - Open the URL in Chrome: call `mcp__claude-in-chrome__tabs_context_mcp` with `createIfEmpty: true`, then
      `mcp__claude-in-chrome__tabs_create_mcp`, then `mcp__claude-in-chrome__navigate` to the URL.
      All tabs go into this session's Claude tab group, which is the triage tab group. Never close these tabs.
      Load the Chrome tools in one `ToolSearch` call first if they are deferred.
-   - Append the id to `~/.claude/triage/seen.txt` (create the folder and file if needed).
+   - Append the identifier to `~/.claude/triage/seen.txt` (create the folder and file if needed).
 7. Reply with one block per new issue, nothing else:
 
    ```
