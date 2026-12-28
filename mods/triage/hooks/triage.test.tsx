@@ -19,10 +19,17 @@ const BAND = {
   },
 } as const
 
-const linear = (
-  issues: { id: string; slaType: string | null }[],
-): McpToolResult => ({
-  content: [{ type: 'text', text: JSON.stringify({ issues, hasNextPage: false }) }],
+// Linear also returns its UUID as `id`; the mod must use `identifier`.
+const linear = (...identifiers: string[]): McpToolResult => ({
+  content: [
+    {
+      type: 'text',
+      text: JSON.stringify({
+        page: { offset: 0, count: identifiers.length, hasMore: false },
+        issues: identifiers.map(identifier => ({ id: `uuid-${identifier}`, identifier })),
+      }),
+    },
+  ],
   isError: false,
 })
 
@@ -31,8 +38,8 @@ const world = (on: On, seenFile = '') => {
   const seen = { text: seenFile, writes: 0 }
   const alertsSeen = { text: '' }
   const gh = { stdout: '', calls: 0 }
-  const answer = { now: linear([]) }
-  const asked: string[] = []
+  const answer = { now: linear() }
+  const asked: unknown[] = []
   const processes: string[] = []
   const commands: string[] = []
   const clock = mock.clock(on, { now: Date.UTC(2026, 10, 18, 14, 0) })
@@ -59,7 +66,7 @@ const world = (on: On, seenFile = '') => {
     return { value: undefined }
   })
   on('mcp.call', (_, e) => {
-    asked.push(`${e.server} ${e.tool} ${String(e.args.team)} ${String(e.args.state)}`)
+    asked.push({ server: e.server, tool: e.tool, view: e.args.view, filter: e.args.filter })
 
     return { value: answer.now }
   })
@@ -120,14 +127,25 @@ const row = async (
 }
 
 test('a check with nothing new adds a check mark and starts nothing', async ($, on) => {
-  const { seen, answer, asked, processes, commands, clock } = world(on)
-  answer.now = linear([{ id: 'JS-9', slaType: null }])
+  const { seen, asked, processes, commands, clock } = world(on)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   expect(await triage($, 'on')).toMatch(/^Triage loop is on\./)
   await clock.advance(1)
 
-  expect(asked).toEqual(['claude.ai Linear list_issues JS triage'])
+  expect(asked).toEqual([
+    {
+      server: 'claude.ai Linear',
+      tool: 'ListIssues',
+      view: {
+        type: 'Team',
+        teamId: '3f0bf603-5995-46f9-bc09-6b66bd11fcbb',
+        facet: 'triage',
+        includeSubTeams: false,
+      },
+      filter: { slaStatus: { $not: 'missing' } },
+    },
+  ])
   for (const surface of ['terminal', 'desktop'] as const) {
     expect(await row($, surface)).toMatch(/triage.*✓.*\d\d:\d\d.*next \d\d:\d\d/)
   }
@@ -138,11 +156,7 @@ test('a check with nothing new adds a check mark and starts nothing', async ($, 
 
 test('a new issue with an SLA is saved as seen, plays the alert and goes to the model', async ($, on) => {
   const { seen, answer, processes, commands, clock } = world(on, 'JS-1\n')
-  answer.now = linear([
-    { id: 'JS-7', slaType: 'all' },
-    { id: 'JS-9', slaType: null },
-    { id: 'JS-1', slaType: 'all' },
-  ])
+  answer.now = linear('JS-7', 'JS-1')
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   await triage($, 'on')
@@ -171,7 +185,7 @@ test('a failed check shows the reason, and the loop goes on', async ($, on) => {
   // In a narrow row the newest check still shows, cut to fit.
   expect(await row($, 'terminal', 40)).toMatch(/✗ \d\d:\d\d Not signed …/)
 
-  answer.now = linear([])
+  answer.now = linear()
   await clock.advance(PERIOD_MS)
   expect(await row($)).toMatch(/✗ \d\d:\d\d .*✓/)
   expect(processes).toEqual([])
@@ -195,7 +209,7 @@ test('off stops the checks and removes the row', async ($, on) => {
 
 test('one check by hand answers with the result while the loop is off', async ($, on) => {
   const { answer, commands, clock } = world(on)
-  answer.now = linear([{ id: 'JS-7', slaType: 'all' }])
+  answer.now = linear('JS-7')
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
 
   expect(await triage($, 'check')).toBe('New triage issues with an SLA: JS-7.')

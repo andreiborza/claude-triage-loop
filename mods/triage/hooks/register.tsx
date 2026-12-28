@@ -15,6 +15,8 @@ const ALERT_PERIOD_MS = 60 * 60_000
 const ALERTS =
   'repos/getsentry/sentry-javascript/dependabot/alerts?state=open&per_page=100'
 const TOOL = 'mcp__triage__loop'
+// The Linear team `JS` (sentry-javascript).
+const TEAM_ID = '3f0bf603-5995-46f9-bc09-6b66bd11fcbb'
 // The skill can be in the project or in the home folder, and in `.agents` (dotagents) or
 // `.claude`. Relative paths are from the session's folder.
 const ALERT = [
@@ -30,7 +32,7 @@ const checks = atom({ plugin: 'triage', key: 'checks' } as const, [], {
 })
 const nextAt = atom({ plugin: 'triage', key: 'nextAt' } as const, 0)
 
-type Page = { issues: { id: string; slaType: string | null }[] }
+type Page = { issues: { identifier: string }[] }
 
 // A reload of the module stops the timer; `session.start` starts it again.
 let timer: Timer | undefined
@@ -67,16 +69,27 @@ const look = async ($: EngineInterface): Promise<Check> => {
       .filter(Boolean)
     const { content, isError } = await $.mcp.call(
       'claude.ai Linear',
-      'list_issues',
-      { team: 'JS', state: 'triage', limit: 250, fields: ['id', 'slaType'] },
+      'ListIssues',
+      {
+        view: {
+          type: 'Team',
+          teamId: TEAM_ID,
+          facet: 'triage',
+          includeSubTeams: false,
+        },
+        filter: { slaStatus: { $not: 'missing' } },
+        select: { identifier: true },
+        orderBy: 'createdAt',
+        limit: 50,
+      },
     )
     const text = content.find(block => block.type === 'text')?.text ?? ''
     if (isError) throw new Error(text)
 
     const { issues } = JSON.parse(text) as Page
     fresh = issues
-      .filter(issue => issue.slaType !== null && !seen.includes(issue.id))
-      .map(issue => issue.id)
+      .map(issue => issue.identifier)
+      .filter(identifier => !seen.includes(identifier))
     if (fresh.length > 0) {
       await $.fs.write(seenPath, `${[...seen, ...fresh].join('\n')}\n`)
     }
